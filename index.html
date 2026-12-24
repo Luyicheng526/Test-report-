@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>糖尿病預測分析報告</title>
+<meta name="claude:search" content="以 Pima 公開資料預測糖尿病的機器學習練習報告，依序說明資料處理、補值、描述性統計、模型訓練與測試結果。每張圖表都附新手看得懂的說明，含訓練曲線、誤差圖與 ROC 曲線。白底、深綠色首屏，用圓點呈現每位受試者的預測結果。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light;--deep:#0d4745;--ink:#17201f;--soft:#56625f;--line:#dde4e2;--tint:#eef5f3;--orange:#ff9259}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.75 "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;overflow-x:clip}
+.wrap{max-width:1080px;margin:auto;padding-inline:max(5vw,16px)}
+header{background:var(--deep);color:#fff;padding-block:clamp(28px,5vw,60px)}
+h1{font-size:clamp(30px,5.2vw,48px);line-height:1.2;margin:0 0 14px;font-weight:700;text-wrap:balance}
+header p{max-width:42em;margin:0}
+.people{display:grid;grid-template-columns:54fr 100fr;gap:28px;margin-top:32px}
+.people h2{font-size:18px;margin:0 0 10px;padding:0;border:0}
+.dots{display:flex;flex-wrap:wrap;gap:6px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid}
+.hit{background:var(--orange);border-color:var(--orange)!important}.miss{border-color:var(--orange)!important}
+.ok{background:#8fd0c6;border-color:#8fd0c6!important}.false{border-color:#8fd0c6!important}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:12px!important}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.key i{width:14px;height:14px;border-radius:50%;border:2px solid;flex:none}
+nav{border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px 22px;overflow-x:auto}
+nav a{flex:none;padding:11px 0;color:var(--deep);text-decoration:none;font-weight:500}
+nav a:hover{text-decoration:underline}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+section{padding-block:clamp(32px,5vw,60px)}
+section+section{border-top:1px solid var(--line)}
+h2{font-size:clamp(24px,3.4vw,32px);line-height:1.35;margin:0 0 14px;text-wrap:balance}
+h3{font-size:20px;line-height:1.45;margin:0 0 10px}
+p{margin:0 0 14px;max-width:42em}
+.fig{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px 44px;align-items:center;margin:36px 0 0}
+.fig img{display:block;width:100%;height:auto}
+.fig p:last-child{margin:0}
+.tab{margin-top:36px}
+.scroll{overflow-x:auto;margin:10px 0 14px}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 14px 9px 0;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:400}
+thead th{color:var(--soft);font-size:14px;vertical-align:bottom}
+th:first-child{text-align:left}
+tbody th{font-weight:500}
+.rounds th:nth-child(2),.rounds td:nth-child(2){text-align:left;white-space:normal;min-width:11em}
+.keep{color:#0a6b5e}
+.note{background:var(--tint);padding:20px 24px;margin-top:36px}
+.note p:last-child{margin:0}
+dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 28px;margin:28px 0 0}
+dt{font-weight:500}dd{margin:0}dd b{display:block;font-size:36px;line-height:1.25;color:var(--deep)}dd span{color:var(--soft);font-size:15px;line-height:1.6;display:block}
+li{margin-bottom:8px;max-width:42em}ul,ol{padding-left:1.3em;margin:0 0 14px}
+.small{color:var(--soft);font-size:15px}
+a{color:#0a6b5e}code{overflow-wrap:anywhere}
+@media(max-width:760px){.people,.fig{grid-template-columns:minmax(0,1fr)}.fig{gap:14px}dl{grid-template-columns:repeat(2,minmax(0,1fr))}.dots i{width:14px;height:14px}.note{padding:18px 16px}table{font-size:14px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>模型能分出風險高低，但用一般門檻會漏掉近一半病人</h1>
+<p>用 8 項簡單的健康數據預測糖尿病。最後拿 154 位模型從沒看過的人來考試，AUC 是 0.823（1 是完美，0.5 是亂猜）。下面每一點就是其中一個人。</p>
+<div class="people">
+<div><h2>有糖尿病的 54 人</h2><div class="dots" role="img" aria-label="抓到 28 人，漏掉 26 人"><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i><i class="miss"></i></div>
+<p class="key"><span><i class="hit"></i>抓到 28 人</span><span><i class="miss"></i>漏掉 26 人</span></p></div>
+<div><h2>沒有糖尿病的 100 人</h2><div class="dots" role="img" aria-label="正確放行 82 人，誤報 18 人"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="false"></i><i class="false"></i><i class="false"></i><i class="false"></i><i class="false"></i><i class="false"></i><i class="false"></i><i class="false"></i><i class="false"></i><i class="false"></i><i class="false"></i><i class="false"></i><i class="false"></i><i class="false"></i><i class="false"></i><i class="false"></i><i class="false"></i><i class="false"></i></div>
+<p class="key"><span><i class="ok"></i>正確放行 82 人</span><span><i class="false"></i>誤報 18 人</span></p></div>
+</div></div></header>
+<nav aria-label="章節"><div class="wrap"><a href="#data">資料處理</a><a href="#impute">補值</a><a href="#stats">描述性統計</a><a href="#train">模型訓練</a><a href="#result">最後結果</a><a href="#limits">限制</a></div></nav>
+<main class="wrap">
+
+<section id="data">
+<h2>資料處理：很多 0 其實是「沒有量」</h2>
+<p>資料來自 768 位皮馬族（Pima）女性，年齡都在 21 歲以上，其中 268 位有糖尿病、500 位沒有。每個人有 8 項紀錄：懷孕次數、血糖、血壓、皮膚厚度、胰島素、BMI、家族指數和年齡。</p>
+<p>原始檔把沒量到的數值填成 0，但活著的人血壓不可能是 0。所以第一步是把血糖、血壓、皮膚厚度、胰島素、BMI 這五欄的 0 改成空白。懷孕次數的 0 是真的 0 次，保留不動。</p>
+<div class="fig"><img src="figures/01_missing.png" alt="各欄位缺值比例長條圖，胰島素 48.7% 最高，皮膚厚度 29.6% 次之">
+<div><h3>圖 1：胰島素有將近一半的人沒量</h3><p><b>怎麼看：</b>長條越長，缺的人越多。</p><p><b>代表什麼：</b>胰島素和皮膚厚度缺很多，補進去的數字大半是猜的，可信度要打折扣。血糖和 BMI 幾乎都有，可以放心使用。</p></div></div>
+<div class="note"><h3>先把考卷封存起來</h3><p>開始訓練前，我們把資料分成兩份：<b>614 人的開發集</b>用來學習和小考，<b>154 人的測試集</b>封存到最後才打開。就像學生不能先看期末考題，否則分數再高也不代表真的學會。兩份的患病比例相同，都約 35%。</p></div>
+</section>
+
+<section id="impute">
+<h2>補值：用中位數填空白，而且不能偷看答案</h2>
+<p>多數模型不能處理空白格，所以要填一個合理的數字。我們用<b>中位數</b>，也就是把大家由小排到大，站在正中間那位的數值。不用平均值，是因為少數胰島素特別高的人會把平均拉歪。</p>
+<div class="fig"><img src="figures/02_imputation.png" alt="胰島素補值前後的人數分布，補值後中位數那一格明顯突起">
+<div><h3>圖 2：補值會讓資料變得不自然</h3><p><b>怎麼看：</b>橫軸是胰島素數值，長條高度是人數。上面是補值前，下面是補值後。</p><p><b>代表什麼：</b>下圖多出一根很高的長條，因為所有沒量的人都被填成同一個數字。缺得越多，失真越嚴重。後面的實驗也發現，拿掉胰島素和皮膚厚度，分數反而略好。</p></div></div>
+<div class="note"><h3>常見陷阱：先看答案再補值</h3><p>有一種做法是「有病的人用病人的中位數補，沒病的人用健康者的中位數補」。這等於把答案藏進題目裡。我們實際試了一次：同一個模型（梯度提升，使用全部欄位），正常補值的 AUC 是 <b>0.831</b>，偷看答案後變成 <b>0.946</b>。</p><p>這個高分是假的，因為新病人來的時候，我們還不知道他屬於哪一組。看到這份資料有人做出超過 0.9 的分數時，可以先檢查補值方式。</p></div>
+</section>
+
+<section id="stats">
+<h2>描述性統計：有糖尿病的人，血糖差最多</h2>
+<p>訓練模型之前，先看看資料長什麼樣子。這一節用全部 768 人、補值前的數值計算，空白格不列入。</p>
+<div class="tab"><h3>表 1：8 項特徵的基本數字</h3><div class="scroll"><table><thead><tr><th>特徵</th><th>有數值的人數</th><th>平均</th><th>標準差</th><th>最小</th><th>最大</th><th>中位數：無糖尿病</th><th>中位數：有糖尿病</th></tr></thead><tbody><tr><th scope="row">懷孕次數</th><td>768</td><td>3.845</td><td>3.37</td><td>0</td><td>17</td><td>2</td><td>4</td></tr><tr><th scope="row">血糖</th><td>763</td><td>121.7</td><td>30.5</td><td>44</td><td>199</td><td>107</td><td>140</td></tr><tr><th scope="row">血壓</th><td>733</td><td>72.41</td><td>12.4</td><td>24</td><td>122</td><td>70</td><td>74.5</td></tr><tr><th scope="row">皮膚厚度</th><td>541</td><td>29.15</td><td>10.5</td><td>7</td><td>99</td><td>27</td><td>32</td></tr><tr><th scope="row">胰島素</th><td>394</td><td>155.5</td><td>119</td><td>14</td><td>846</td><td>102.5</td><td>169.5</td></tr><tr><th scope="row">BMI</th><td>757</td><td>32.46</td><td>6.92</td><td>18.2</td><td>67.1</td><td>30.1</td><td>34.3</td></tr><tr><th scope="row">家族指數</th><td>768</td><td>0.4719</td><td>0.331</td><td>0.078</td><td>2.42</td><td>0.336</td><td>0.449</td></tr><tr><th scope="row">年齡</th><td>768</td><td>33.24</td><td>11.8</td><td>21</td><td>81</td><td>27</td><td>36</td></tr></tbody></table></div>
+<p><b>怎麼看：</b>「標準差」代表大家的差異有多大，越大越分散。最右邊兩欄可以直接比較兩組人。手機上可以左右滑動。</p>
+<p><b>代表什麼：</b>有糖尿病那組的血糖中位數是 140，沒有的是 107，差距很明顯。其他各項也都是有糖尿病那組較高。</p></div>
+<div class="fig"><img src="figures/03_distributions.png" alt="8 項特徵在有無糖尿病兩組的分布比較">
+<div><h3>圖 3：兩組人的分布比較</h3><p><b>怎麼看：</b>藍色是沒有糖尿病的人，橘色是有糖尿病的人。兩個形狀錯得越開，這項特徵越能分辨兩組。</p><p><b>代表什麼：</b>血糖錯開得最明顯，橘色整個偏右。血壓幾乎重疊，單看血壓很難判斷。沒有任何一項能把兩組完全分開，所以需要模型把多項資訊合起來看。</p></div></div>
+<div class="fig"><img src="figures/04_correlation.png" alt="9 個欄位兩兩之間的相關係數熱圖">
+<div><h3>圖 4：哪些項目會一起變高</h3><p><b>怎麼看：</b>每格是兩個項目的相關係數。越紅、越接近 1，代表一個高另一個也常常高；灰色接近 0，代表沒什麼關係。對角線是自己和自己比，一定是 1。</p><p><b>代表什麼：</b>看最下面那一列，和糖尿病最有關的是血糖（0.49）。另外 BMI 和皮膚厚度、年齡和懷孕次數也常一起變高。相關只代表「常一起出現」，不代表誰造成誰。</p></div></div>
+</section>
+
+<section id="train">
+<h2>模型訓練：試了 10 種改法，只有 3 種真的有用</h2>
+<p>我們照 autoresearch 的方法進行：每輪<b>只改一件事</b>，重新打分數，有進步就保留，沒有就退回，再試下一個。規則在開始前就定好，AUC 至少要進步 0.002 才算數。</p>
+<p>打分數用的是<b>交叉驗證</b>：把開發集切成 5 份，輪流拿 1 份當小考，其餘 4 份用來學習。這樣重複 5 次，把 25 個小考分數平均，比較不受運氣影響。</p>
+<div class="fig"><img src="figures/05_experiments.png" alt="10 輪實驗的分數，第 1、4、5 輪被保留">
+<div><h3>圖 5：每一輪的分數</h3><p><b>怎麼看：</b>藍線是目前最好的分數。藍點是保留的改法，灰色叉叉是捨棄的改法。</p><p><b>代表什麼：</b>分數從 0.832 進步到 0.852。幫助最大的是用中位數補值（+0.0095）和加入組合欄位（+0.0078）。</p></div></div>
+<div class="tab rounds"><h3>表 2：改良紀錄</h3><div class="scroll"><table><thead><tr><th>輪</th><th>改了什麼</th><th>AUC</th><th>變化</th><th>決定</th></tr></thead><tbody><tr><th scope="row">0</th><td>起點：羅吉斯回歸，缺值當成 0</td><td>0.8323</td><td></td><td>起點</td></tr><tr><th scope="row">1</th><td>空白改用中位數補值</td><td>0.8417</td><td>+0.0095</td><td><b class="keep">保留</b></td></tr><tr><th scope="row">2</th><td>多加「是否沒量到」的記號欄</td><td>0.8357</td><td>-0.0061</td><td>捨棄</td></tr><tr><th scope="row">3</th><td>改用 KNN（找相似的人）補值</td><td>0.8427</td><td>+0.0009</td><td>捨棄</td></tr><tr><th scope="row">4</th><td>拿掉胰島素和皮膚厚度</td><td>0.8443</td><td>+0.0026</td><td><b class="keep">保留</b></td></tr><tr><th scope="row">5</th><td>加入組合欄位（如血糖×BMI）</td><td>0.8521</td><td>+0.0078</td><td><b class="keep">保留</b></td></tr><tr><th scope="row">6</th><td>演算法換成隨機森林</td><td>0.8372</td><td>-0.0149</td><td>捨棄</td></tr><tr><th scope="row">7</th><td>演算法換成梯度提升</td><td>0.8273</td><td>-0.0248</td><td>捨棄</td></tr><tr><th scope="row">8</th><td>演算法換成支持向量機</td><td>0.8491</td><td>-0.0030</td><td>捨棄</td></tr><tr><th scope="row">9</th><td>三種模型一起投票</td><td>0.8435</td><td>-0.0086</td><td>捨棄</td></tr><tr><th scope="row">10</th><td>讓羅吉斯回歸更保守（alpha=10）</td><td>0.8470</td><td>-0.0051</td><td>捨棄</td></tr></tbody></table></div>
+<p><b>怎麼看：</b>「變化」是和當時最好的分數相比，正數是進步，負數是退步。</p>
+<p><b>代表什麼：</b>更複雜的模型沒有比較好。只有幾百人的資料，簡單的羅吉斯回歸反而最穩。最後選用的組合是：中位數補值，拿掉胰島素和皮膚厚度，加入三個組合欄位（血糖×BMI、血糖×年齡、年齡取對數），再用羅吉斯回歸計算機率。</p></div>
+<div class="fig"><img src="figures/06_loss.png" alt="最終模型的訓練與驗證誤差曲線，兩線在第 10 步後趨平">
+<div><h3>圖 6：訓練曲線，誤差如何下降</h3><p><b>怎麼看：</b>橫軸是模型學了幾步，縱軸是誤差，越低越好。藍線是學過的題目，橘線是沒看過的題目。</p><p><b>代表什麼：</b>沒看過的題目，誤差從 0.513 降到 0.454，大約第 10 步後就不再變化，表示已經學完。兩條線靠得很近，表示模型是真的學到規律，不是死背答案。</p></div></div>
+<div class="fig"><img src="figures/07_overfit.png" alt="梯度提升模型的過度擬合曲線，驗證誤差先降後升">
+<div><h3>圖 7：對照組，學過頭會長什麼樣子</h3><p><b>怎麼看：</b>這是另一種沒被選上的模型（梯度提升），會不斷加入新的「決策樹」。看法和圖 6 相同。</p><p><b>代表什麼：</b>藍線一直下降，橘線卻在第 60 棵樹後開始上升，從 0.485 變差到 0.561。這叫<b>過度擬合</b>：把練習題背得滾瓜爛熟，遇到新題目反而更差。</p></div></div>
+<div class="fig"><img src="figures/08_size.png" alt="不同訓練人數下的訓練與驗證 AUC">
+<div><h3>圖 8：多收一些人會更準嗎</h3><p><b>怎麼看：</b>橫軸是給模型學習的人數，縱軸是 AUC，越高越好。</p><p><b>代表什麼：</b>從 49 人增加到 491 人，橘線由 0.801 升到 0.852，但後段幾乎持平。同樣這 8 項數據再多收人，幫助可能有限；要明顯進步，可能需要新的檢查項目，例如糖化血色素。</p></div></div>
+<div class="fig"><img src="figures/09_importance.png" alt="特徵重要性長條圖，血糖最重要">
+<div><h3>圖 9：模型最依賴哪些項目</h3><p><b>怎麼看：</b>故意把某一項的數值在不同人之間打亂，看分數掉多少。長條越長，代表模型越少不了它。</p><p><b>代表什麼：</b>血糖遠遠領先，其次是 BMI 和年齡，和醫學常識相符。血壓幾乎沒有幫助。胰島素和皮膚厚度沒有放進最後的模型，所以不在圖上。</p></div></div>
+</section>
+
+<section id="result">
+<h2>最後結果：排序能力不錯，判斷還不夠敏感</h2>
+<p>選定模型後，才打開封存的測試集，用 154 人考一次試。</p>
+<dl>
+<div><dt>AUC</dt><dd><b>0.823</b><span>隨機挑一位病人和一位健康的人，模型把病人排在前面的機率</span></dd></div>
+<div><dt>敏感度</dt><dd><b>52%</b><span>真正的病人中，抓到幾成（28／54）</span></dd></div>
+<div><dt>特異度</dt><dd><b>82%</b><span>健康的人中，正確放行幾成（82／100）</span></dd></div>
+<div><dt>準確率</dt><dd><b>71%</b><span>全部答對幾成。全部猜「沒病」也有 65%，所以不能只看這項</span></dd></div>
+</dl>
+<div class="fig"><img src="figures/10_roc.png" alt="測試集 ROC 曲線，位於亂猜的對角線上方">
+<div><h3>圖 10：ROC 曲線</h3><p><b>怎麼看：</b>往上是抓到更多病人，往右是誤報更多健康的人。曲線越靠近左上角越好，虛線是亂猜的水準。</p><p><b>代表什麼：</b>AUC 是 0.823，95% 信賴區間是 0.75 到 0.88。區間偏寬，是因為測試集只有 154 人。小考平均是 0.852，期末考略低，但仍在合理範圍內。</p></div></div>
+<div class="fig"><img src="figures/11_probabilities.png" alt="測試集中兩組人的預測機率分布與 0.5 門檻">
+<div><h3>圖 11：錯誤出在哪裡</h3><p><b>怎麼看：</b>橫軸是模型算出的患病機率，超過虛線（0.5）就判定有糖尿病。</p><p><b>代表什麼：</b>上圖虛線右邊是誤報的 18 人，下圖虛線左邊是漏掉的 26 人。漏掉的人有不少落在 0.3 到 0.5 之間，也就是模型覺得「有點可疑」但沒有達到門檻。</p></div></div>
+<div class="tab"><h3>表 3：降低門檻，可以少漏掉病人</h3><div class="scroll"><table><thead><tr><th>門檻</th><th>病人被抓到</th><th>健康的人正確放行</th></tr></thead><tbody><tr><th scope="row">0.5</th><td>60%</td><td>90%</td></tr><tr><th scope="row">0.4</th><td>68%</td><td>83%</td></tr><tr><th scope="row">0.3</th><td>80%</td><td>71%</td></tr><tr><th scope="row">0.2</th><td>90%</td><td>58%</td></tr></tbody></table></div>
+<p><b>怎麼看：</b>門檻越低，越容易判定為有病。這張表用開發集的小考預測計算，沒有動用測試集，所以 0.5 那列和上面的測試成績不同。</p>
+<p><b>代表什麼：</b>抓到更多病人的代價是更多誤報，兩者無法同時最好。如果用於初步篩檢，漏掉病人的後果通常比多做一次檢查嚴重，可以考慮較低的門檻，但要由臨床需求決定。</p></div>
+</section>
+
+<section id="limits">
+<h2>限制：這是練習，不能用來診斷</h2>
+<ul>
+<li>資料只有皮馬族成年女性，結果不能直接套用到男性、其他族群或台灣民眾。</li>
+<li>這是公開的原始版資料，和課堂使用的 <code>pima_diabetes_clean_v3.csv</code> 可能不同，分數不能直接比較。</li>
+<li>小考分數 0.852 是從 11 個版本中挑出最高的，會稍微偏樂觀，應以測試集的 0.823 為準。</li>
+<li>測試集只有 54 位病人，差幾個人，敏感度就會改變好幾個百分點。</li>
+</ul>
+<p class="small">資料來源：<a href="https://raw.githubusercontent.com/jbrownlee/Datasets/master/pima-indians-diabetes.data.csv">Pima Indians Diabetes 公開資料</a>。報告中的統計與模型數字都由程式實際執行後填入，可執行 <code>python run_all.py</code> 重現。程式與報告由 Claude 協助製作。</p>
+</section>
+</main>
+</body>
+</html>

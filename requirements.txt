@@ -1,0 +1,6 @@
+# 這個檔案列出程式需要的「工具箱」（套件）。
+# 安裝方式：在這個資料夾打開終端機，輸入  pip install -r requirements.txt
+pandas>=2.2
+numpy>=1.26
+scikit-learn>=1.10
+matplotlib>=3.8
